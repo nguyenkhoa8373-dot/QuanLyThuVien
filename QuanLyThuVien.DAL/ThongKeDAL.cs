@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 
@@ -6,26 +7,26 @@ namespace QuanLyThuVien.DAL
 {
     public class ThongKeDAL
     {
-        // Hàm 1: Lấy danh sách độc giả quá hạn (Đã sửa trả về DataTable để khớp với BLL)
-        public DataTable LayDanhSachDocGiaQuaHan()
+        public DataTable LayDanhSachDocGiaQuaHan(decimal tienPhatMoiNgay = 5000m)
         {
             DataTable dt = new DataTable();
             const string sql = @"
                 SELECT pm.MaPhieu, pm.MaDocGia, dg.TenDocGia, pm.HanTra,
-                       DATEDIFF(day, pm.HanTra, GETDATE()) AS SoNgayTre,
-                       (DATEDIFF(day, pm.HanTra, GETDATE()) * 5000) AS TienPhatDuKien
+                       DATEDIFF(day, CAST(pm.HanTra AS DATE), CAST(GETDATE() AS DATE)) AS SoNgayTre,
+                       (DATEDIFF(day, CAST(pm.HanTra AS DATE), CAST(GETDATE() AS DATE)) * @TienPhatMoiNgay) AS TienPhatDuKien
                 FROM PhieuMuon pm
                 INNER JOIN DocGia dg ON dg.MaDocGia = pm.MaDocGia
                 INNER JOIN ChiTietPhieuMuon ct ON ct.MaPhieu = pm.MaPhieu
                 WHERE ct.TrangThai = N'Đang mượn'
                   AND pm.HanTra IS NOT NULL
-                  AND pm.HanTra < GETDATE()
+                  AND CAST(pm.HanTra AS DATE) < CAST(GETDATE() AS DATE)
                   AND dg.IsDeleted = 0
                 ORDER BY pm.HanTra";
 
             using (SqlConnection conn = DatabaseHelper.GetConnection())
             using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
+                cmd.Parameters.Add("@TienPhatMoiNgay", SqlDbType.Decimal).Value = tienPhatMoiNgay;
                 conn.Open();
                 using (SqlDataAdapter da = new SqlDataAdapter(cmd))
                 {
@@ -35,13 +36,11 @@ namespace QuanLyThuVien.DAL
             return dt;
         }
 
-        // Hàm 2 (Bổ sung): Lấy Top sách mượn nhiều nhất (Phục vụ ThongKeBLL)
         public DataTable LayTopSachMuonNhieuNhat(int soLuongTop)
         {
             DataTable dt = new DataTable();
-            // Sử dụng parameter để tránh lỗi SQL Injection dù đây là kiểu int
-            string sql = $@"
-                SELECT TOP {soLuongTop} s.MaSach, s.TenSach, s.TheLoai, SUM(ct.SoLuongMuon) AS TongLuotMuon
+            const string sql = @"
+                SELECT TOP (@Top) s.MaSach, s.TenSach, s.TheLoai, SUM(ct.SoLuongMuon) AS TongLuotMuon
                 FROM Sach s
                 INNER JOIN ChiTietPhieuMuon ct ON s.MaSach = ct.MaSach
                 WHERE s.IsDeleted = 0
@@ -51,6 +50,7 @@ namespace QuanLyThuVien.DAL
             using (SqlConnection conn = DatabaseHelper.GetConnection())
             using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
+                cmd.Parameters.Add("@Top", SqlDbType.Int).Value = soLuongTop;
                 conn.Open();
                 using (SqlDataAdapter da = new SqlDataAdapter(cmd))
                 {
@@ -60,7 +60,6 @@ namespace QuanLyThuVien.DAL
             return dt;
         }
 
-        // Hàm 3 (Bổ sung): Tính tổng tiền phạt trong tháng này (Phục vụ ThongKeBLL)
         public decimal TinhTongTienPhatThangNay()
         {
             const string sql = @"
@@ -78,10 +77,9 @@ namespace QuanLyThuVien.DAL
             }
         }
 
-        // Hàm 4: Đếm số sách đang mượn theo độc giả (Giữ nguyên theo file cũ của bạn)
-        public System.Collections.Generic.Dictionary<string, int> DemSachDangMuonTheoDocGia()
+        public Dictionary<string, int> DemSachDangMuonTheoDocGia()
         {
-            var result = new System.Collections.Generic.Dictionary<string, int>();
+            var result = new Dictionary<string, int>();
             const string sql = @"
                 SELECT dg.MaDocGia, SUM(ct.SoLuongMuon) AS TongSach
                 FROM DocGia dg
@@ -98,7 +96,7 @@ namespace QuanLyThuVien.DAL
                 {
                     while (rd.Read())
                     {
-                        string ma = rd["MaDocGia"] == DBNull.Value ? string.Empty : rd["MaDocGia"].ToString();
+                        string ma = rd["MaDocGia"] == DBNull.Value ? string.Empty : rd["MaDocGia"].ToString() ?? string.Empty;
                         int tong = rd["TongSach"] == DBNull.Value ? 0 : Convert.ToInt32(rd["TongSach"]);
 
                         if (!string.IsNullOrEmpty(ma))

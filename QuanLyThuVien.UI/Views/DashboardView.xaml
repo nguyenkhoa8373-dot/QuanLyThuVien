@@ -1,0 +1,195 @@
+﻿<UserControl x:Class="QuanLyThuVien.UI.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:QuanLyThuVien.UI.Controls"
+             Background="{StaticResource BgBrush}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="290"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- KHU VỰC DASHBOARD CHÍNH -->
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="24,20">
+            <StackPanel>
+                <!-- Header -->
+                <DockPanel Margin="0,0,0,18">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <TextBlock Text="Tổng quan phân tích" FontSize="23" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="cboKyThongKe" Width="130" Height="32" Margin="16,0,0,0" SelectedIndex="0"
+                                  VerticalContentAlignment="Center" SelectionChanged="CboKyThongKe_SelectionChanged">
+                            <ComboBoxItem Content="7 ngày gần nhất"/>
+                            <ComboBoxItem Content="6 tháng gần nhất"/>
+                        </ComboBox>
+                        <Button Content="Làm mới" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" Height="32" Padding="14,0" Click="BtnLamMoi_Click"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- 4 THẺ KPI (Kết hợp Architect & librarian.io) -->
+                <UniformGrid Columns="4" Margin="0,0,0,18">
+                    <!-- KPI 1: Đang mượn / Độc giả đang mượn -->
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0" Padding="16">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="#EEF2FF" Width="46" Height="46" CornerRadius="23" Margin="0,0,12,0">
+                                <TextBlock Text="⇄" FontSize="20" Foreground="#3B38F5" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Đang mượn" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                                <TextBlock x:Name="lblDangMuon" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}"/>
+                                <TextBlock x:Name="lblDocGiaDangMuon" Text="0 độc giả đang mượn" FontSize="11" Foreground="#3B38F5"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- KPI 2: Quá hạn -->
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0" Padding="16">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="#FFE4E6" Width="46" Height="46" CornerRadius="23" Margin="0,0,12,0">
+                                <TextBlock Text="!" FontSize="20" Foreground="#E11D48" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Phiếu quá hạn" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                                <TextBlock x:Name="lblQuaHan" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}"/>
+                                <TextBlock x:Name="lblPhatDuKien" Text="Phạt dự kiến: 0đ" FontSize="11" Foreground="#E11D48"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- KPI 3: Sách tồn kho -->
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,12,0" Padding="16">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="#FEF3C7" Width="46" Height="46" CornerRadius="23" Margin="0,0,12,0">
+                                <TextBlock Text="📖" FontSize="18" Foreground="#D97706" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Sách tồn kho" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                                <TextBlock x:Name="lblTonKho" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}"/>
+                                <TextBlock x:Name="lblTongDauSach" Text="0 đầu sách" FontSize="11" Foreground="#D97706"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- KPI 4: Doanh thu tiền phạt tháng này -->
+                    <Border Style="{StaticResource CardStyle}" Padding="16">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="#D1FAE5" Width="46" Height="46" CornerRadius="23" Margin="0,0,12,0">
+                                <TextBlock Text="₫" FontSize="20" Foreground="#059669" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Doanh thu phạt tháng" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                                <TextBlock x:Name="lblDoanhThuPhat" Text="0đ" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}"/>
+                                <TextBlock x:Name="lblTongDocGia" Text="Tổng: 0 độc giả" FontSize="11" Foreground="#059669"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- 2 BIỂU ĐỒ ĐƯỜNG CONG MƯỢT -->
+                <Grid Margin="0,0,0,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.25*"/>
+                        <ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Biểu đồ 1: Doanh thu phạt & Lượng mượn sách -->
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,14,0">
+                        <StackPanel>
+                            <TextBlock Text="Xu hướng Lượng mượn &amp; Doanh thu phạt" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}"/>
+                            <TextBlock Text="Đường xanh lá: số cuốn mượn | Đường xanh dương: doanh thu phạt (nghìn VNĐ)" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,10"/>
+                            <controls:SmoothLineChart x:Name="chartMuonDoanhThu" Height="215"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Biểu đồ 2: Tồn kho & Sách đang mượn theo thể loại -->
+                    <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Tồn kho &amp; Mượn theo thể loại" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}"/>
+                            <TextBlock Text="Phân bổ tồn kho hiện có và lượng sách đã cho mượn" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,10"/>
+                            <controls:SmoothLineChart x:Name="chartTonKhoTheLoai" Height="215"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- BẢNG PHIẾU MƯỢN ĐANG MỞ & QUÁ HẠN -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,12">
+                            <TextBlock Text="Phiếu mượn đang mở &amp; quá hạn" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}" DockPanel.Dock="Left"/>
+                            <Button Content="Xem tất cả →" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="12"
+                                    DockPanel.Dock="Right" HorizontalAlignment="Right" Click="BtnXemTatCa_Click"/>
+                        </DockPanel>
+
+                        <DataGrid x:Name="dgPhieuDangMo" Height="220" SelectionChanged="DgPhieuDangMo_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Mã phiếu" Binding="{Binding MaPhieu}" Width="95"/>
+                                <DataGridTextColumn Header="Độc giả" Binding="{Binding TenDocGia}" Width="*"/>
+                                <DataGridTextColumn Header="Ngày mượn" Binding="{Binding NgayMuon, StringFormat=dd/MM/yyyy}" Width="110"/>
+                                <DataGridTextColumn Header="Hạn trả" Binding="{Binding HanTra, StringFormat=dd/MM/yyyy}" Width="110"/>
+                                <DataGridTextColumn Header="Tình trạng" Binding="{Binding TinhTrang}" Width="110"/>
+                                <DataGridTextColumn Header="Phạt tạm tính" Binding="{Binding PhatTamTinhText}" Width="120"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- PANEL CHI TIẾT NHANH BÊN PHẢI (Chuẩn librarian.io) -->
+        <Border Grid.Column="1" Background="White" BorderBrush="{StaticResource BorderBrushLight}" BorderThickness="1,0,0,0" Padding="18">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="Chi tiết nhanh" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}" Margin="0,0,0,16"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <Border Background="{StaticResource PrimaryBrush}" Width="44" Height="44" CornerRadius="22" Margin="0,0,12,0">
+                            <TextBlock x:Name="lblQuickAvatar" Text="ĐG" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="lblQuickTitle" Text="Chưa chọn phiếu" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextDarkBrush}"/>
+                            <TextBlock x:Name="lblQuickSub" Text="Bấm vào 1 phiếu để xem" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Sách trong phiếu" FontWeight="SemiBold" Foreground="{StaticResource TextDarkBrush}" VerticalAlignment="Center"/>
+                        <Border Background="{StaticResource PrimaryBrush}" CornerRadius="10" Padding="7,1" Margin="8,0,0,0">
+                            <TextBlock x:Name="lblQuickCount" Text="0" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                        </Border>
+                    </StackPanel>
+
+                    <ItemsControl x:Name="lstQuickBooks" MaxHeight="260" Margin="0,0,0,14">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#F9FAFB" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                    <DockPanel>
+                                        <TextBlock Text="{Binding TenSach}" FontWeight="Medium" FontSize="12" TextTrimming="CharacterEllipsis" Width="170"/>
+                                        <TextBlock Text="{Binding SoLuongMuon, StringFormat='x{0}'}" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Button x:Name="btnTraNhanh" Content="✓ Trả sách nhanh" Style="{StaticResource SuccessButton}"
+                            Visibility="Collapsed" Margin="0,0,0,18" Click="BtnTraNhanh_Click"/>
+                </StackPanel>
+
+                <!-- Top sách mượn nhiều ở nửa dưới panel phải -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Separator Margin="0,0,0,12" Background="#F3F4F6"/>
+                    <TextBlock Text="Top sách mượn nhiều" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextDarkBrush}" Margin="0,0,0,10"/>
+                    <ItemsControl x:Name="lstTopSach">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock Text="{Binding TenSach}" FontSize="12" Foreground="#374151" TextTrimming="CharacterEllipsis" Width="180"/>
+                                    <TextBlock Text="{Binding TongLuotMuon, StringFormat='{}{0} lượt'}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -2,5 +2,5 @@
   <Project Path="QuanLyThuVien.BLL/QuanLyThuVien.BLL.csproj" />
   <Project Path="QuanLyThuVien.DAL/QuanLyThuVien.DAL.csproj" />
   <Project Path="QuanLyThuVien.DTO/QuanLyThuVien.DTO.csproj" />
-  <Project Path="QuanLyThuVien.GUI/QuanLyThuVien.GUI.csproj" />
+  <Project Path="QuanLyThuVien.UI/QuanLyThuVien.UI.csproj" Id="3aa86c65-c8df-4332-95ab-9e232b5188bc" />
 </Solution>

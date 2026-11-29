@@ -61,7 +61,7 @@ namespace QuanLyThuVien.BLL
 
             try
             {
-                DataTable dt = thongKeDAL.LayDanhSachDocGiaQuaHan();
+                DataTable dt = thongKeDAL.LayDanhSachDocGiaQuaHan(PhieuMuonBLL.TienPhatMoiNgay);
                 var danhSachTam = new List<DocGiaQuaHanDTO>();
 
                 foreach (DataRow row in dt.Rows)

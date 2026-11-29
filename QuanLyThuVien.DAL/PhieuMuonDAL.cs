@@ -8,12 +8,9 @@ namespace QuanLyThuVien.DAL
 {
     public class PhieuMuonDAL
     {
-        // ==========================================
-        // 1. MƯỢN SÁCH (Tạo phiếu & Trừ số lượng tồn)
-        // ==========================================
         public bool TaoPhieuMuon(PhieuMuonDTO phieuMuon, List<ChiTietPhieuMuonDTO> danhSachChiTiet)
         {
-            using (SqlConnection conn = new SqlConnection(DatabaseHelper.ConnectionString))
+            using (SqlConnection conn = DatabaseHelper.GetConnection())
             {
                 conn.Open();
                 using (SqlTransaction transaction = conn.BeginTransaction())
@@ -26,14 +23,10 @@ namespace QuanLyThuVien.DAL
                         using (SqlCommand cmdPhieu = new SqlCommand(queryPhieu, conn, transaction))
                         {
                             cmdPhieu.Parameters.Add("@MaPhieu", SqlDbType.VarChar, 10).Value = phieuMuon.MaPhieu;
-                            cmdPhieu.Parameters.Add("@MaDocGia", SqlDbType.VarChar, 10).Value =
-                                (object)phieuMuon.MaDocGia ?? DBNull.Value;
-                            cmdPhieu.Parameters.Add("@NgayMuon", SqlDbType.DateTime).Value =
-                                (object)phieuMuon.NgayMuon ?? (object)DBNull.Value;
-                            cmdPhieu.Parameters.Add("@HanTra", SqlDbType.DateTime).Value =
-                                (object)phieuMuon.HanTra ?? (object)DBNull.Value;
-                            cmdPhieu.Parameters.Add("@TrangThai", SqlDbType.NVarChar, 50).Value =
-                                (object)phieuMuon.TrangThai ?? "Đang mượn";
+                            cmdPhieu.Parameters.Add("@MaDocGia", SqlDbType.VarChar, 10).Value = (object?)phieuMuon.MaDocGia ?? DBNull.Value;
+                            cmdPhieu.Parameters.Add("@NgayMuon", SqlDbType.DateTime).Value = (object?)phieuMuon.NgayMuon ?? DBNull.Value;
+                            cmdPhieu.Parameters.Add("@HanTra", SqlDbType.DateTime).Value = (object?)phieuMuon.HanTra ?? DBNull.Value;
+                            cmdPhieu.Parameters.Add("@TrangThai", SqlDbType.NVarChar, 50).Value = (object?)phieuMuon.TrangThai ?? "Đang mượn";
                             cmdPhieu.ExecuteNonQuery();
                         }
 
@@ -41,7 +34,6 @@ namespace QuanLyThuVien.DAL
                             INSERT INTO ChiTietPhieuMuon (MaPhieu, MaSach, SoLuongMuon, TrangThai)
                             VALUES (@MaPhieu, @MaSach, @SoLuongMuon, N'Đang mượn')";
 
-                        // ĐÃ SỬA LỖI 3: Dùng ISNULL để tránh lỗi nếu SoLuongTon đang là NULL
                         string queryTruSach = @"
                             UPDATE Sach SET SoLuongTon = ISNULL(SoLuongTon, 0) - @SoLuongMuon
                             WHERE MaSach = @MaSach AND ISNULL(SoLuongTon, 0) >= @SoLuongMuon";
@@ -62,35 +54,30 @@ namespace QuanLyThuVien.DAL
                                 cmdTruSach.Parameters.Add("@MaSach", SqlDbType.VarChar, 10).Value = chiTiet.MaSach;
 
                                 if (cmdTruSach.ExecuteNonQuery() == 0)
-                                    throw new Exception($"Sách mã {chiTiet.MaSach} không đủ số lượng tồn kho!");
+                                    throw new InvalidOperationException($"Sách mã {chiTiet.MaSach} không đủ số lượng tồn kho!");
                             }
                         }
                         transaction.Commit();
                         return true;
                     }
-                    catch (Exception ex)
+                    catch
                     {
                         transaction.Rollback();
-                        Console.WriteLine("Lỗi tạo phiếu mượn: " + ex.Message);
-                        return false;
+                        throw;
                     }
                 }
             }
         }
 
-        // ==========================================
-        // 2. TRẢ SÁCH (Đã tích hợp tự động tính Tiền Phạt)
-        // ==========================================
-        public bool TraSach(string maPhieu)
+        public bool TraSach(string maPhieu, decimal tienPhatMoiNgay = 5000m)
         {
-            using (SqlConnection conn = new SqlConnection(DatabaseHelper.ConnectionString))
+            using (SqlConnection conn = DatabaseHelper.GetConnection())
             {
                 conn.Open();
                 using (SqlTransaction transaction = conn.BeginTransaction())
                 {
                     try
                     {
-                        // Lấy chi tiết sách đang mượn
                         List<ChiTietPhieuMuonDTO> danhSachChiTiet = new List<ChiTietPhieuMuonDTO>();
                         string queryLayChiTiet = @"
                             SELECT MaSach, SoLuongMuon
@@ -103,10 +90,11 @@ namespace QuanLyThuVien.DAL
                             {
                                 while (reader.Read())
                                 {
-                                    ChiTietPhieuMuonDTO chiTiet = new ChiTietPhieuMuonDTO();
-                                    chiTiet.MaSach = reader["MaSach"].ToString();
-                                    chiTiet.SoLuongMuon = Convert.ToInt32(reader["SoLuongMuon"]);
-                                    danhSachChiTiet.Add(chiTiet);
+                                    danhSachChiTiet.Add(new ChiTietPhieuMuonDTO
+                                    {
+                                        MaSach = reader["MaSach"].ToString() ?? string.Empty,
+                                        SoLuongMuon = Convert.ToInt32(reader["SoLuongMuon"])
+                                    });
                                 }
                             }
                         }
@@ -114,11 +102,9 @@ namespace QuanLyThuVien.DAL
                         if (danhSachChiTiet.Count == 0)
                         {
                             transaction.Rollback();
-                            Console.WriteLine($"Không có sách nào đang mượn cho phiếu {maPhieu}.");
                             return false;
                         }
 
-                        // ĐÃ SỬA LỖI 3: Dùng ISNULL để tránh lỗi nếu SoLuongTon đang là NULL
                         string queryHoanSach = @"
                             UPDATE Sach 
                             SET SoLuongTon = ISNULL(SoLuongTon, 0) + @SoLuongMuon 
@@ -129,11 +115,13 @@ namespace QuanLyThuVien.DAL
                             SET TrangThai = N'Đã trả', 
                                 NgayTra = @NgayTra,
                                 TienPhat = CASE 
-                                               WHEN DATEDIFF(day, (SELECT HanTra FROM PhieuMuon WHERE MaPhieu = @MaPhieu), @NgayTra) > 0 
-                                               THEN DATEDIFF(day, (SELECT HanTra FROM PhieuMuon WHERE MaPhieu = @MaPhieu), @NgayTra) * 5000
+                                               WHEN DATEDIFF(day, CAST((SELECT HanTra FROM PhieuMuon WHERE MaPhieu = @MaPhieu) AS DATE), CAST(@NgayTra AS DATE)) > 0 
+                                               THEN DATEDIFF(day, CAST((SELECT HanTra FROM PhieuMuon WHERE MaPhieu = @MaPhieu) AS DATE), CAST(@NgayTra AS DATE)) * @TienPhatMoiNgay
                                                ELSE 0 
                                            END
                             WHERE MaPhieu = @MaPhieu AND MaSach = @MaSach";
+
+                        DateTime ngayTra = DateTime.Now;
 
                         foreach (var chiTiet in danhSachChiTiet)
                         {
@@ -146,9 +134,10 @@ namespace QuanLyThuVien.DAL
 
                             using (SqlCommand cmdCapNhat = new SqlCommand(queryCapNhat, conn, transaction))
                             {
-                                cmdCapNhat.Parameters.Add("@NgayTra", SqlDbType.DateTime).Value = DateTime.Now;
+                                cmdCapNhat.Parameters.Add("@NgayTra", SqlDbType.DateTime).Value = ngayTra;
                                 cmdCapNhat.Parameters.Add("@MaPhieu", SqlDbType.VarChar, 10).Value = maPhieu;
                                 cmdCapNhat.Parameters.Add("@MaSach", SqlDbType.VarChar, 10).Value = chiTiet.MaSach;
+                                cmdCapNhat.Parameters.Add("@TienPhatMoiNgay", SqlDbType.Decimal).Value = tienPhatMoiNgay;
                                 cmdCapNhat.ExecuteNonQuery();
                             }
                         }
@@ -169,23 +158,19 @@ namespace QuanLyThuVien.DAL
                         transaction.Commit();
                         return true;
                     }
-                    catch (Exception ex)
+                    catch
                     {
                         transaction.Rollback();
-                        Console.WriteLine("Lỗi trả sách: " + ex.Message);
-                        return false;
+                        throw;
                     }
                 }
             }
         }
 
-        // ==========================================
-        // 3. LẤY DANH SÁCH PHIẾU MƯỢN (JOIN lấy Tên Độc Giả)
-        // ==========================================
         public List<PhieuMuonDTO> LayDanhSachPhieuMuon()
         {
             List<PhieuMuonDTO> list = new List<PhieuMuonDTO>();
-            using (SqlConnection conn = new SqlConnection(DatabaseHelper.ConnectionString))
+            using (SqlConnection conn = DatabaseHelper.GetConnection())
             {
                 conn.Open();
                 string query = @"
@@ -199,28 +184,26 @@ namespace QuanLyThuVien.DAL
                 {
                     while (reader.Read())
                     {
-                        PhieuMuonDTO pm = new PhieuMuonDTO();
-                        pm.MaPhieu = reader["MaPhieu"].ToString();
-                        pm.MaDocGia = reader["MaDocGia"] == DBNull.Value ? null : reader["MaDocGia"].ToString();
-                        pm.TenDocGia = reader["TenDocGia"] == DBNull.Value ? null : reader["TenDocGia"].ToString();
-                        pm.DiaChi = reader["DiaChi"] == DBNull.Value ? null : reader["DiaChi"].ToString();
-                        pm.NgayMuon = reader["NgayMuon"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["NgayMuon"]);
-                        pm.HanTra = reader["HanTra"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["HanTra"]);
-                        pm.TrangThai = reader["TrangThai"] == DBNull.Value ? null : reader["TrangThai"].ToString();
-                        list.Add(pm);
+                        list.Add(new PhieuMuonDTO
+                        {
+                            MaPhieu = reader["MaPhieu"].ToString() ?? string.Empty,
+                            MaDocGia = reader["MaDocGia"] == DBNull.Value ? null : reader["MaDocGia"].ToString(),
+                            TenDocGia = reader["TenDocGia"] == DBNull.Value ? null : reader["TenDocGia"].ToString(),
+                            DiaChi = reader["DiaChi"] == DBNull.Value ? null : reader["DiaChi"].ToString(),
+                            NgayMuon = reader["NgayMuon"] == DBNull.Value ? null : Convert.ToDateTime(reader["NgayMuon"]),
+                            HanTra = reader["HanTra"] == DBNull.Value ? null : Convert.ToDateTime(reader["HanTra"]),
+                            TrangThai = reader["TrangThai"] == DBNull.Value ? null : reader["TrangThai"].ToString()
+                        });
                     }
                 }
             }
             return list;
         }
 
-        // ==========================================
-        // 4. LẤY CHI TIẾT 1 PHIẾU MƯỢN (JOIN lấy Tên Sách)
-        // ==========================================
         public List<ChiTietPhieuMuonDTO> LayChiTietCuaPhieu(string maPhieu)
         {
             List<ChiTietPhieuMuonDTO> list = new List<ChiTietPhieuMuonDTO>();
-            using (SqlConnection conn = new SqlConnection(DatabaseHelper.ConnectionString))
+            using (SqlConnection conn = DatabaseHelper.GetConnection())
             {
                 conn.Open();
                 string query = @"
@@ -237,21 +220,17 @@ namespace QuanLyThuVien.DAL
                     {
                         while (reader.Read())
                         {
-                            ChiTietPhieuMuonDTO ct = new ChiTietPhieuMuonDTO();
-                            ct.MaPhieu = reader["MaPhieu"].ToString();
-                            ct.MaSach = reader["MaSach"].ToString();
-                            ct.TenSach = reader["TenSach"] == DBNull.Value ? null : reader["TenSach"].ToString();
-                            ct.SoLuongMuon = Convert.ToInt32(reader["SoLuongMuon"]);
-                            ct.TrangThai = reader["TrangThai"].ToString();
-
-                            if (reader["NgayTra"] != DBNull.Value)
-                                ct.NgayTra = Convert.ToDateTime(reader["NgayTra"]);
-                            if (reader["TienPhat"] != DBNull.Value)
-                                ct.TienPhat = Convert.ToDecimal(reader["TienPhat"]);
-                            if (reader["TinhTrangKhiTra"] != DBNull.Value)
-                                ct.TinhTrangKhiTra = reader["TinhTrangKhiTra"].ToString();
-
-                            list.Add(ct);
+                            list.Add(new ChiTietPhieuMuonDTO
+                            {
+                                MaPhieu = reader["MaPhieu"].ToString() ?? string.Empty,
+                                MaSach = reader["MaSach"].ToString() ?? string.Empty,
+                                TenSach = reader["TenSach"] == DBNull.Value ? null : reader["TenSach"].ToString(),
+                                SoLuongMuon = Convert.ToInt32(reader["SoLuongMuon"]),
+                                TrangThai = reader["TrangThai"].ToString() ?? string.Empty,
+                                NgayTra = reader["NgayTra"] == DBNull.Value ? null : Convert.ToDateTime(reader["NgayTra"]),
+                                TienPhat = reader["TienPhat"] == DBNull.Value ? null : Convert.ToDecimal(reader["TienPhat"]),
+                                TinhTrangKhiTra = reader["TinhTrangKhiTra"] == DBNull.Value ? null : reader["TinhTrangKhiTra"].ToString()
+                            });
                         }
                     }
                 }
@@ -259,63 +238,108 @@ namespace QuanLyThuVien.DAL
             return list;
         }
 
-        // ==========================================
-        // 5. ĐẾM SỐ SÁCH ĐỘC GIẢ ĐANG MƯỢN (chưa trả)
-        // ==========================================
         public int DemSachDangMuonCuaDocGia(string maDocGia)
         {
-            try
+            using (SqlConnection conn = DatabaseHelper.GetConnection())
             {
-                using (SqlConnection conn = new SqlConnection(DatabaseHelper.ConnectionString))
+                conn.Open();
+                string query = @"
+                    SELECT ISNULL(SUM(ct.SoLuongMuon), 0)
+                    FROM ChiTietPhieuMuon ct
+                    JOIN PhieuMuon pm ON ct.MaPhieu = pm.MaPhieu
+                    JOIN DocGia    dg ON pm.MaDocGia = dg.MaDocGia
+                    WHERE pm.MaDocGia = @MaDocGia
+                      AND ct.TrangThai = N'Đang mượn'
+                      AND dg.IsDeleted = 0";
+                using (SqlCommand cmd = new SqlCommand(query, conn))
                 {
-                    conn.Open();
-                    string query = @"
-                        SELECT ISNULL(SUM(ct.SoLuongMuon), 0)
-                        FROM ChiTietPhieuMuon ct
-                        JOIN PhieuMuon pm ON ct.MaPhieu = pm.MaPhieu
-                        JOIN DocGia    dg ON pm.MaDocGia = dg.MaDocGia
-                        WHERE pm.MaDocGia = @MaDocGia
-                          AND ct.TrangThai = N'Đang mượn'
-                          AND dg.IsDeleted = 0";
-                    using (SqlCommand cmd = new SqlCommand(query, conn))
-                    {
-                        cmd.Parameters.Add("@MaDocGia", SqlDbType.VarChar, 10).Value = maDocGia;
-                        return Convert.ToInt32(cmd.ExecuteScalar());
-                    }
+                    cmd.Parameters.Add("@MaDocGia", SqlDbType.VarChar, 10).Value = maDocGia;
+                    return Convert.ToInt32(cmd.ExecuteScalar());
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Lỗi đếm sách đang mượn: " + ex.Message);
-                return 0;
             }
         }
 
-        // ==========================================
-        // 6. ĐẾM SỐ LƯỢNG ĐANG MƯỢN CỦA 1 CUỐN SÁCH
-        // ==========================================
         public int DemSoLuongDangMuonCuaSach(string maSach)
         {
-            try
+            using (SqlConnection conn = DatabaseHelper.GetConnection())
             {
-                using (SqlConnection conn = new SqlConnection(DatabaseHelper.ConnectionString))
+                conn.Open();
+                string query = @"
+                    SELECT ISNULL(SUM(SoLuongMuon), 0)
+                    FROM ChiTietPhieuMuon
+                    WHERE MaSach = @MaSach AND TrangThai = N'Đang mượn'";
+                using (SqlCommand cmd = new SqlCommand(query, conn))
                 {
-                    conn.Open();
-                    string query = @"
-                        SELECT ISNULL(SUM(SoLuongMuon), 0)
-                        FROM ChiTietPhieuMuon
-                        WHERE MaSach = @MaSach AND TrangThai = N'Đang mượn'";
-                    using (SqlCommand cmd = new SqlCommand(query, conn))
-                    {
-                        cmd.Parameters.Add("@MaSach", SqlDbType.VarChar, 10).Value = maSach;
-                        return Convert.ToInt32(cmd.ExecuteScalar());
-                    }
+                    cmd.Parameters.Add("@MaSach", SqlDbType.VarChar, 10).Value = maSach;
+                    return Convert.ToInt32(cmd.ExecuteScalar());
                 }
             }
-            catch (Exception ex)
+        }
+
+        public bool SuaPhieuMuon(PhieuMuonDTO phieuMuon)
+        {
+            using (SqlConnection conn = DatabaseHelper.GetConnection())
             {
-                Console.WriteLine("Lỗi đếm sách đang mượn theo sách: " + ex.Message);
-                return 0;
+                conn.Open();
+                string query = @"
+                    UPDATE PhieuMuon
+                    SET MaDocGia = @MaDocGia, HanTra = @HanTra
+                    WHERE MaPhieu = @MaPhieu AND TrangThai <> N'Đã trả'";
+                using (SqlCommand cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.Add("@MaPhieu", SqlDbType.VarChar, 10).Value = phieuMuon.MaPhieu;
+                    cmd.Parameters.Add("@MaDocGia", SqlDbType.VarChar, 10).Value = (object?)phieuMuon.MaDocGia ?? DBNull.Value;
+                    cmd.Parameters.Add("@HanTra", SqlDbType.DateTime).Value = (object?)phieuMuon.HanTra ?? DBNull.Value;
+                    return cmd.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        public bool XoaPhieuMuon(string maPhieu)
+        {
+            using (SqlConnection conn = DatabaseHelper.GetConnection())
+            {
+                conn.Open();
+                using (SqlTransaction transaction = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        string queryHoanKho = @"
+                            UPDATE s
+                            SET s.SoLuongTon = ISNULL(s.SoLuongTon, 0) + ct.SoLuongMuon
+                            FROM Sach s
+                            INNER JOIN ChiTietPhieuMuon ct ON s.MaSach = ct.MaSach
+                            WHERE ct.MaPhieu = @MaPhieu AND ct.TrangThai = N'Đang mượn'";
+                        using (SqlCommand cmdHoan = new SqlCommand(queryHoanKho, conn, transaction))
+                        {
+                            cmdHoan.Parameters.Add("@MaPhieu", SqlDbType.VarChar, 10).Value = maPhieu;
+                            cmdHoan.ExecuteNonQuery();
+                        }
+
+                        string queryXoaCT = "DELETE FROM ChiTietPhieuMuon WHERE MaPhieu = @MaPhieu";
+                        using (SqlCommand cmdCT = new SqlCommand(queryXoaCT, conn, transaction))
+                        {
+                            cmdCT.Parameters.Add("@MaPhieu", SqlDbType.VarChar, 10).Value = maPhieu;
+                            cmdCT.ExecuteNonQuery();
+                        }
+
+                        string queryXoaPM = "DELETE FROM PhieuMuon WHERE MaPhieu = @MaPhieu";
+                        int rows;
+                        using (SqlCommand cmdPM = new SqlCommand(queryXoaPM, conn, transaction))
+                        {
+                            cmdPM.Parameters.Add("@MaPhieu", SqlDbType.VarChar, 10).Value = maPhieu;
+                            rows = cmdPM.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+                        return rows > 0;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
             }
         }
     }

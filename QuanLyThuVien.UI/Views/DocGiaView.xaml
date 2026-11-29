@@ -1,0 +1,62 @@
+﻿<UserControl x:Class="QuanLyThuVien.UI.Views.DocGiaView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Quản lý Độc giả" FontSize="23" FontWeight="Bold" Foreground="{StaticResource TextDarkBrush}" DockPanel.Dock="Left"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBox x:Name="txtTimKiem" Width="260" Style="{StaticResource InputTextBox}"
+                         ToolTip="Tìm theo mã, họ tên hoặc SĐT" TextChanged="TxtTimKiem_TextChanged"/>
+                <Button Content="Làm mới" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" Click="BtnLamMoi_Click"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.6*"/>
+                <ColumnDefinition Width="1*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,16,0">
+                <DataGrid x:Name="dgDocGia" SelectionChanged="DgDocGia_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Mã ĐG" Binding="{Binding MaDocGia}" Width="90"/>
+                        <DataGridTextColumn Header="Họ tên độc giả" Binding="{Binding TenDocGia}" Width="*"/>
+                        <DataGridTextColumn Header="Số điện thoại" Binding="{Binding SoDienThoai}" Width="120"/>
+                        <DataGridTextColumn Header="Địa chỉ" Binding="{Binding DiaChi}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Thông tin độc giả" FontWeight="Bold" FontSize="16" Margin="0,0,0,14"/>
+
+                    <TextBlock Text="Mã độc giả" FontSize="12" Foreground="#4B5563" Margin="0,0,0,4"/>
+                    <TextBox x:Name="txtMaDocGia" Style="{StaticResource InputTextBox}" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="Tên độc giả" FontSize="12" Foreground="#4B5563" Margin="0,0,0,4"/>
+                    <TextBox x:Name="txtTenDocGia" Style="{StaticResource InputTextBox}" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="Số điện thoại (10 số, bắt đầu bằng 0)" FontSize="12" Foreground="#4B5563" Margin="0,0,0,4"/>
+                    <TextBox x:Name="txtSoDienThoai" Style="{StaticResource InputTextBox}" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="Địa chỉ" FontSize="12" Foreground="#4B5563" Margin="0,0,0,4"/>
+                    <TextBox x:Name="txtDiaChi" Style="{StaticResource InputTextBox}" Margin="0,0,0,20"/>
+
+                    <UniformGrid Columns="3">
+                        <Button Content="+ Thêm" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="BtnThem_Click"/>
+                        <Button Content="✎ Sửa" Style="{StaticResource SecondaryButton}" Margin="3,0" Click="BtnSua_Click"/>
+                        <Button Content="✕ Xóa" Style="{StaticResource DangerButton}" Margin="6,0,0,0" Click="BtnXoa_Click"/>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

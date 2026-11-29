@@ -189,7 +189,7 @@ namespace QuanLyThuVien.BLL
                     return false;
                 }
 
-                bool ketQua = phieuMuonDAL.TraSach(phieu.MaPhieu);
+                bool ketQua = phieuMuonDAL.TraSach(phieu.MaPhieu, TienPhatMoiNgay);
 
                 if (!ketQua)
                 {
@@ -338,6 +338,99 @@ namespace QuanLyThuVien.BLL
             }
 
             return "PM" + (max + 1).ToString("D3");
+        }
+        public bool SuaPhieuMuon(PhieuMuonDTO phieu, out string thongBao)
+        {
+            if (phieu == null || string.IsNullOrWhiteSpace(phieu.MaPhieu))
+            {
+                thongBao = "Vui lòng chọn phiếu mượn cần sửa.";
+                return false;
+            }
+
+            phieu.MaPhieu = phieu.MaPhieu.Trim();
+            phieu.MaDocGia = (phieu.MaDocGia ?? string.Empty).Trim();
+
+            if (phieu.MaDocGia.Length == 0)
+            {
+                thongBao = "Vui lòng chọn độc giả.";
+                return false;
+            }
+
+            if (!phieu.HanTra.HasValue)
+            {
+                thongBao = "Vui lòng chọn hạn trả.";
+                return false;
+            }
+
+            try
+            {
+                var phieuCu = phieuMuonDAL.LayDanhSachPhieuMuon()
+                    .FirstOrDefault(p => string.Equals(p.MaPhieu.Trim(), phieu.MaPhieu, StringComparison.OrdinalIgnoreCase));
+
+                if (phieuCu == null)
+                {
+                    thongBao = "Không tìm thấy phiếu mượn.";
+                    return false;
+                }
+
+                if (LayTrangThaiPhieu(phieuCu) == TruyVanMuon.DaTra)
+                {
+                    thongBao = "Phiếu đã trả xong, không thể chỉnh sửa.";
+                    return false;
+                }
+
+                DateTime ngayMuon = phieuCu.NgayMuon ?? DateTime.Today;
+                if (phieu.HanTra.Value.Date <= ngayMuon.Date)
+                {
+                    thongBao = "Hạn trả phải sau ngày mượn.";
+                    return false;
+                }
+
+                if ((phieu.HanTra.Value.Date - ngayMuon.Date).Days > SoNgayMuonToiDa)
+                {
+                    thongBao = $"Thời hạn mượn tối đa là {SoNgayMuonToiDa} ngày.";
+                    return false;
+                }
+
+                bool docGiaTonTai = docGiaDAL.LayDanhSachDocGia()
+                    .Any(d => string.Equals(d.MaDocGia.Trim(), phieu.MaDocGia, StringComparison.OrdinalIgnoreCase));
+
+                if (!docGiaTonTai)
+                {
+                    thongBao = "Không tìm thấy độc giả.";
+                    return false;
+                }
+
+                bool ketQua = phieuMuonDAL.SuaPhieuMuon(phieu);
+                thongBao = ketQua ? "Cập nhật phiếu mượn thành công." : "Không thể cập nhật phiếu mượn.";
+                return ketQua;
+            }
+            catch (Exception ex)
+            {
+                thongBao = LoiCSDL + ex.Message;
+                return false;
+            }
+        }
+
+        public bool XoaPhieuMuon(string maPhieu, out string thongBao)
+        {
+            if (string.IsNullOrWhiteSpace(maPhieu))
+            {
+                thongBao = "Mã phiếu không được để trống.";
+                return false;
+            }
+
+            try
+            {
+                bool ketQua = phieuMuonDAL.XoaPhieuMuon(maPhieu.Trim());
+                thongBao = ketQua ? "Xóa phiếu mượn thành công (đã hoàn tồn kho nếu chưa trả)." : "Không tìm thấy phiếu mượn cần xóa.";
+                return ketQua;
+            }
+            catch (Exception ex)
+            {
+                thongBao = LoiCSDL + ex.Message;
+                return false;
+            }
         }
     }
 }

@@ -6,42 +6,35 @@ namespace QuanLyThuVien.DAL
 {
     public class TaiKhoanDAL
     {
-        // Hàm kiểm tra Đăng nhập: Trả về thông tin Tài khoản nếu đúng, trả về null nếu sai
-        public TaiKhoanDTO DangNhap(string tenDangNhap, string matKhau)
+        // Trả về thông tin Tài khoản nếu đúng, trả về null nếu sai; ném exception nếu lỗi CSDL
+        public TaiKhoanDTO? DangNhap(string tenDangNhap, string matKhau)
         {
-            TaiKhoanDTO taiKhoan = null;
-            try
+            using (SqlConnection conn = DatabaseHelper.GetConnection())
             {
-                using (SqlConnection conn = new SqlConnection(DatabaseHelper.ConnectionString))
+                conn.Open();
+                string query = "SELECT TenDangNhap, HoTen, Quyen FROM TaiKhoan WHERE TenDangNhap = @TenDangNhap AND MatKhau = @MatKhau";
+
+                using (SqlCommand cmd = new SqlCommand(query, conn))
                 {
-                    conn.Open();
-                    // So sánh Tên đăng nhập và Mật khẩu trong CSDL
-                    string query = "SELECT TenDangNhap, HoTen, Quyen FROM TaiKhoan WHERE TenDangNhap = @TenDangNhap AND MatKhau = @MatKhau";
+                    cmd.Parameters.AddWithValue("@TenDangNhap", tenDangNhap);
+                    cmd.Parameters.AddWithValue("@MatKhau", matKhau);
 
-                    using (SqlCommand cmd = new SqlCommand(query, conn))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
                     {
-                        cmd.Parameters.AddWithValue("@TenDangNhap", tenDangNhap);
-                        cmd.Parameters.AddWithValue("@MatKhau", matKhau);
-
-                        using (SqlDataReader reader = cmd.ExecuteReader())
+                        if (reader.Read())
                         {
-                            if (reader.Read())
+                            return new TaiKhoanDTO
                             {
-                                taiKhoan = new TaiKhoanDTO();
-                                taiKhoan.TenDangNhap = reader["TenDangNhap"].ToString();
-                                taiKhoan.HoTen = reader["HoTen"].ToString();
-                                taiKhoan.Quyen = reader["Quyen"].ToString();
-                            }
+                                TenDangNhap = reader["TenDangNhap"].ToString() ?? string.Empty,
+                                HoTen = reader["HoTen"].ToString() ?? string.Empty,
+                                Quyen = reader["Quyen"].ToString() ?? string.Empty
+                            };
                         }
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Lỗi khi đăng nhập: " + ex.Message);
-            }
 
-            return taiKhoan; // Tầng BLL sẽ kiểm tra, nếu null là báo "Sai tài khoản/mật khẩu"
+            return null;
         }
     }
 }
